@@ -6,6 +6,20 @@ This repository documents the AI component of a research prototype investigating
 
 The source project includes preprocessing research, experimental model comparisons, a trained model and an application. This public repository contains **AI-only code** and a faithful extraction of the original inference feature contract. The full application, training data and trained model remain private.
 
+## Engineering objectives and technical contributions
+
+This academic AI project investigates machine-learning methods in the context of ischemic stroke research and thrombolysis-related decision support. The engineering objective is to connect structured clinical variables to a reproducible model interface, while maintaining a strict separation between research software and clinical treatment decisions.
+
+- Worked on tabular data preparation, feature selection and supervised classification experiments.
+- Explored Logistic Regression, Random Forest and XGBoost as candidate classifiers.
+- Worked on model evaluation using discrimination and classification metrics.
+- Integrated the research model into an application inference workflow.
+- Preserved the original ordered feature contract in this public repository and added a separate reproducible non-clinical training demonstration and automated contract tests.
+
+**Tech stack:** Python · pandas · NumPy · scikit-learn · XGBoost · joblib · pytest · GitHub Actions.
+
+The historical research experiments and public demonstration are distinct. No patient data, trained artifact or verified clinical benchmark is distributed.
+
 ## Key components
 
 | Component | Public implementation |
@@ -59,6 +73,19 @@ The ordered feature names were taken from the private project's `fastapi/service
 
 **Important:** These fields describe the existing research model's interface. They do not constitute a clinically validated thrombolysis eligibility checklist. The model's historical feature engineering and categorical coding conventions must be confirmed against the original trained artifact before interpreting outputs.
 
+## Feature engineering and inference contract
+
+| Feature group | Variables |
+| --- | --- |
+| Demographic | Age, Gender |
+| Clinical history | Sedentary lifestyle, Previous stroke |
+| Time | Onset to door time |
+| Clinical assessment | Initial NIHSS, systolic and diastolic blood pressure |
+| Imaging | Hypodensity signs, normal CT scan, early ischemic changes |
+| Laboratory | INR |
+
+The public adapter rejects missing and unexpected fields and constructs a one-row DataFrame in the original feature order. It does not infer clinical units, impute missing values at inference time or validate medical plausibility. The expected encodings and positive class must be verified against an authorized artifact; the second probability column is meaningful only if its class mapping is confirmed.
+
 ## Training research vs deployed inference
 
 The public `preprocessing/`, `feature_selection/`, `models/` and `evaluation/` modules provide reusable experimental ML utilities, including imputation/scaling, mutual-information feature selection, Logistic Regression, Random Forest, XGBoost and metrics/cross-validation.
@@ -84,6 +111,54 @@ python -m experimental_ml.demo_pipeline --samples 240 --seed 42
 ```
 
 **All reported scores from this command are synthetic software-test scores, never estimates of clinical effectiveness.** A separate source-traceability audit and the validation limitations are in [TRACEABILITY.md](TRACEABILITY.md).
+
+## Model development and evaluation design
+
+```mermaid
+flowchart TD
+    A["Artificial non-clinical classification data"] --> B["Stratified 80/20 split"]
+    B --> C["Training partition"]
+    B --> D["Untouched synthetic test partition"]
+    C --> E["3-fold CV: preprocessing inside each fold"]
+    E --> F["Logistic Regression / Random Forest / optional XGBoost"]
+    F --> G["Fit each pipeline on training partition"]
+    G --> H["Synthetic holdout metrics"]
+    D --> H
+```
+
+The demonstration uses median imputation, scaling for Logistic Regression, and tree-based classifiers without scaling. Its default seed is 42 and its default sample count is 240. Cross-validation reports mean and standard deviation of ROC AUC; the held-out synthetic partition is evaluated separately. This is an engineering example, not a reconstruction of historical clinical model development.
+
+| Metric | Interpretation |
+| --- | --- |
+| ROC AUC | Ranking discrimination across thresholds |
+| Recall / sensitivity | TP / (TP + FN) |
+| Specificity | TN / (TN + FP) |
+| Precision | TP / (TP + FP) |
+| F1 | Harmonic mean of precision and recall |
+| Accuracy | Fraction of correct predictions |
+| Confusion matrix | Counts of true and false classifications |
+
+A legitimate clinical evaluation would also need calibration, confidence intervals, patient-level split integrity, independent external validation and explicit target definition. No treatment threshold or patient-level prediction is recommended by this project.
+
+## Source code structure
+
+```text
+clinical_ml/
+  features.py        # Original feature schema
+  inference.py       # Trusted local artifact interface
+  predict.py         # Local JSON CLI
+experimental_ml/
+  demo_pipeline.py   # Synthetic training and evaluation
+preprocessing/       # Experimental preprocessing utilities
+feature_selection/   # Feature-selection utilities
+models/              # Experimental model utilities
+evaluation/          # Evaluation utilities
+tests/               # Inference contract and synthetic demo tests
+.github/workflows/ai-contract-tests.yml
+TRACEABILITY.md
+requirements.txt
+README.md
+```
 
 ## Running the inference module
 
@@ -114,6 +189,12 @@ python -m pytest tests -q
 CI validates the feature contract, function-level interface and non-clinical training demonstration without a trained artifact or patient data. **This does not validate model accuracy, clinical safety, real-patient generalization or the end-to-end private application.** Local evaluation with authorized data and the original training pipeline requires a separate controlled environment.
 
 No patient-level performance metrics are published here because source-specific provenance, data splits and independent validation must be checked before claiming them publicly.
+
+## Automated validation and traceability
+
+[![AI contract tests](https://github.com/MahdiBenHalima/Systeme-intelligent-aide-decision-thrombolyse-AI/actions/workflows/ai-contract-tests.yml/badge.svg)](https://github.com/MahdiBenHalima/Systeme-intelligent-aide-decision-thrombolyse-AI/actions/workflows/ai-contract-tests.yml)
+
+The public tests cover the original field ordering, malformed input contracts, estimator interface behavior and the deterministic synthetic training demonstration. See [GitHub Actions](https://github.com/MahdiBenHalima/Systeme-intelligent-aide-decision-thrombolyse-AI/actions) for actual CI results and [TRACEABILITY.md](TRACEABILITY.md) for the private-to-public mapping and outstanding publication checks.
 
 ## Data privacy and clinical safety
 
